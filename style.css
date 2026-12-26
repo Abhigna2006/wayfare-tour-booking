@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+  body {
+    @apply bg-[#f8f8f3] text-[#143d34] antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: Georgia, serif;
+    letter-spacing: -0.035em;
+  }
+  button {
+    @apply rounded-full px-4 py-2 text-sm font-semibold hover:bg-emerald-100 disabled:opacity-40;
+  }
+  input,
+  select {
+    @apply rounded-xl border bg-white px-4 py-3 w-full min-w-0;
+  }
+  form {
+    @apply grid gap-4;
+  }
+  label {
+    @apply grid gap-1 text-sm font-medium;
+  }
+}
+@layer components {
+  .primary {
+    @apply bg-[#125344] text-white hover:bg-[#226f5f] py-3;
+  }
+  .panel {
+    @apply bg-white border rounded-3xl p-6;
+  }
+  .row {
+    @apply flex flex-wrap items-center justify-between gap-2;
+  }
+}

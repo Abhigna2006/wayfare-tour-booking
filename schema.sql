@@ -1,0 +1,7 @@
+CREATE TABLE users(id INT AUTO_INCREMENT PRIMARY KEY,email VARCHAR(160) UNIQUE NOT NULL, password_hash VARCHAR(255) NOT NULL, role ENUM('customer','admin') DEFAULT 'customer') ENGINE=InnoDB;
+CREATE TABLE tours(id INT AUTO_INCREMENT PRIMARY KEY,title VARCHAR(100) NOT NULL,region VARCHAR(80) NOT NULL,days INT NOT NULL CHECK(days>0),price INT NOT NULL CHECK(price>0)) ENGINE=InnoDB;
+CREATE TABLE departures(id INT AUTO_INCREMENT PRIMARY KEY,tour_id INT NOT NULL, starts DATE NOT NULL, capacity INT NOT NULL CHECK(capacity>0), UNIQUE(tour_id,starts), FOREIGN KEY(tour_id) REFERENCES tours(id)) ENGINE=InnoDB;
+CREATE TABLE bookings(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT NOT NULL,departure_id INT NOT NULL,seats INT NOT NULL CHECK(seats>0),rate INT NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(user_id) REFERENCES users(id),FOREIGN KEY(departure_id) REFERENCES departures(id)) ENGINE=InnoDB;
+INSERT INTO tours(title,region,days,price) VALUES ('Backwater escape','Kerala',3,8900),('Beyond the forts','Rajasthan',5,14900),('Himalayan trails','Himachal Pradesh',6,18500),('Island mornings','Andaman',4,16900),('Tea country','Darjeeling',3,9900),('The coral coast','Goa',2,6500);
+INSERT INTO departures(tour_id,starts,capacity) SELECT id,CURRENT_DATE + INTERVAL (id*4) DAY, id+3 FROM tours;
+INSERT INTO departures(tour_id,starts,capacity) SELECT id,CURRENT_DATE + INTERVAL (30+id*4) DAY, 10 FROM tours;

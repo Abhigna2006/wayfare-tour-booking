@@ -1,0 +1,79 @@
+Historical test run before the environment-variable setup change. Rerun locally for the current revision.
+Local integration run: PHP 8.4 multi-worker server, MariaDB 11.8 InnoDB, Node 24. Docker/MySQL deployment untested.
+Last seat HTTP results [ 201, 409 ]
+PASS: permissions, CRUD, concurrency and seat recovery
+newman
+
+Wayfare local demo
+
+→ Browse
+  GET http://127.0.0.1:8091/api/index.php?r=tours [200 OK, 648B, 111ms]
+  ✓  HTTP 200
+
+→ Admin login
+  POST http://127.0.0.1:8091/api/index.php?r=login [200 OK, 352B, 658ms]
+  ✓  HTTP 200
+
+→ New traveller
+  POST http://127.0.0.1:8091/api/index.php?r=register [200 OK, 386B, 1419ms]
+  ✓  HTTP 200
+
+→ Reject traveller edit
+  POST http://127.0.0.1:8091/api/index.php?r=tours [403 Forbidden, 220B, 23ms]
+  ✓  HTTP 403
+
+→ Add tour
+  POST http://127.0.0.1:8091/api/index.php?r=tours [201 Created, 193B, 31ms]
+  ✓  HTTP 201
+
+→ Schedule
+  POST http://127.0.0.1:8091/api/index.php?r=departures [201 Created, 194B, 53ms]
+  ✓  HTTP 201
+
+→ Reserve
+  POST http://127.0.0.1:8091/api/index.php?r=bookings [201 Created, 193B, 43ms]
+  ✓  HTTP 201
+
+→ My reservations
+  GET http://127.0.0.1:8091/api/index.php?r=bookings [200 OK, 379B, 25ms]
+  ✓  HTTP 200
+
+→ Change seats
+  PUT http://127.0.0.1:8091/api/index.php?r=bookings&id=2 [200 OK, 188B, 39ms]
+  ✓  HTTP 200
+
+→ Prevent overselling
+  POST http://127.0.0.1:8091/api/index.php?r=bookings [409 Conflict, 244B, 58ms]
+  ✓  HTTP 409
+
+→ Remove booking
+  DELETE http://127.0.0.1:8091/api/index.php?r=bookings&id=2 [200 OK, 188B, 54ms]
+  ✓  HTTP 200
+
+→ Remove dep
+  DELETE http://127.0.0.1:8091/api/index.php?r=departures&id=16 [200 OK, 189B, 48ms]
+  ✓  HTTP 200
+
+→ Remove tour
+  DELETE http://127.0.0.1:8091/api/index.php?r=tours&id=8 [200 OK, 188B, 84ms]
+  ✓  HTTP 200
+
+┌─────────────────────────┬─────────────────────┬────────────────────┐
+│                         │            executed │             failed │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│              iterations │                   1 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│                requests │                  13 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│            test-scripts │                  13 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│      prerequest-scripts │                   0 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│              assertions │                  13 │                  0 │
+├─────────────────────────┴─────────────────────┴────────────────────┤
+│ total run duration: 3.7s                                           │
+├────────────────────────────────────────────────────────────────────┤
+│ total data received: 1.19kB (approx)                               │
+├────────────────────────────────────────────────────────────────────┤
+│ average response time: 203ms [min: 23ms, max: 1419ms, s.d.: 386ms] │
+└────────────────────────────────────────────────────────────────────┘

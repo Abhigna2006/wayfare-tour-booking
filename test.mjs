@@ -14,7 +14,8 @@ async function call(r, method = "GET", body, token = "", id = 0, status = 200) {
   return { ...value, status: res.status };
 }
 const password = process.env.ADMIN_PASSWORD;
-if (!password) throw Error("Load ADMIN_PASSWORD with node --env-file=.env test.mjs");
+if (!password)
+  throw Error("Load ADMIN_PASSWORD with node --env-file=.env test.mjs");
 const admin = (
   await call("login", "POST", { email: "admin@example.test", password })
 ).token;
@@ -35,6 +36,22 @@ const t = (await call("tours", "POST", tour, admin, 0, 201)).id;
 await call("tours", "PUT", { ...tour, price: 3100 }, admin, t);
 const dep = { tour_id: t, starts: "2099-01-01", capacity: 1 };
 const d = (await call("departures", "POST", dep, admin, 0, 201)).id;
+for (const method of ["upi", "card", "arrival", "unknown"]) {
+  const created = await call(
+    "bookings",
+    "POST",
+    { departure_id: d, seats: 1, payment_method: method },
+    users[0],
+    0,
+    method === "unknown" ? 422 : 201,
+  );
+  if (method === "unknown") continue;
+  const saved = Object.values(
+    await call("bookings", "GET", undefined, users[0]),
+  ).find((x) => x.id === created.id);
+  assert.equal(saved.payment_method, method);
+  await call("bookings", "DELETE", undefined, users[0], created.id);
+}
 const race = await Promise.all(
   users.map((token) =>
     call("bookings", "POST", { departure_id: d, seats: 1 }, token, 0, 0),

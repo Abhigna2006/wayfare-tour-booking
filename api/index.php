@@ -61,7 +61,7 @@ try {
         if($resource==='tours') respond(query('SELECT * FROM tours ORDER BY id')->fetchAll());
         if($resource==='departures') respond(query('SELECT d.*,capacity-(SELECT COALESCE(SUM(seats),0) FROM bookings WHERE departure_id=d.id) AS available FROM departures d WHERE starts>=CURRENT_DATE ORDER BY starts')->fetchAll());
         $u=account();
-        respond(query('SELECT b.*,t.title,d.starts,u.email FROM bookings b JOIN departures d ON d.id=b.departure_id JOIN tours t ON t.id=d.tour_id JOIN users u ON u.id=b.user_id WHERE b.user_id=? OR ?=1 ORDER BY b.id DESC',$u['id'],(int)($u['role']==='admin'))->fetchAll());
+        respond(query('SELECT b.*,t.title,d.starts,u.email,COALESCE(cm.method,\'arrival\') AS payment_method FROM bookings b LEFT JOIN checkout_methods cm ON cm.booking_id=b.id JOIN departures d ON d.id=b.departure_id JOIN tours t ON t.id=d.tour_id JOIN users u ON u.id=b.user_id WHERE b.user_id=? OR ?=1 ORDER BY b.id DESC',$u['id'],(int)($u['role']==='admin'))->fetchAll());
     }
     $u=account();
     if($resource!=='bookings' && $u['role']!=='admin') fail('Admin access required',403);
@@ -81,7 +81,14 @@ try {
             $seats=number($body['seats']??null,500);
             $used=query('SELECT COALESCE(SUM(seats),0) FROM bookings WHERE departure_id=? AND id<>?',$dep,$old['id']??0)->fetchColumn();
             if($used+$seats>$d['capacity']) fail('Too few seats remaining. Refresh availability.',409);
-            if($method==='POST') query('INSERT INTO bookings(user_id,departure_id,seats,rate) VALUES (?,?,?,?)',$u['id'],$dep,$seats,$d['price']);
+            if($method==='POST') {
+                $payment=$body['payment_method']??'arrival';
+                if(!in_array($payment,['arrival','upi','card'],true)) fail('Invalid payment method.');
+                if(isset($body['expected_rate']) && $body['expected_rate']!==(int)$d['price']) fail('Price changed. Review the new total and try again.',409);
+                query('INSERT INTO bookings(user_id,departure_id,seats,rate) VALUES (?,?,?,?)',$u['id'],$dep,$seats,$d['price']);
+                $bookingId=(int)$db->lastInsertId();
+                if($payment!=='arrival') query('INSERT INTO checkout_methods(booking_id,method) VALUES (?,?)',$bookingId,$payment);
+            }
             elseif($method==='PUT') query('UPDATE bookings SET seats=? WHERE id=?',$seats,$id);
             else fail('Unsupported method',405);
         }
@@ -109,7 +116,7 @@ try {
             query("UPDATE $resource SET $set WHERE id=?",...$args);
         } else fail('Unsupported method',405);
     }
-    if($method==='POST') $id=(int)$db->lastInsertId();
+    if($method==='POST') $id=$bookingId??(int)$db->lastInsertId();
     $db->commit();
     respond(['id'=>$id],$method==='POST'?201:200);
 } catch(Throwable $e){

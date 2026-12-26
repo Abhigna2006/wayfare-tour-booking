@@ -22,6 +22,7 @@ type Booking = {
   starts: string;
   seats: number;
   rate: number;
+  payment_method: Method;
 };
 type User = { email: string; role: string; token: string };
 const money = (n: number) => "₹" + n.toLocaleString("en-IN");
@@ -31,7 +32,15 @@ const date = (d: string) =>
     month: "short",
     year: "numeric",
   });
+const methods = {
+  upi: "UPI",
+  card: "Credit or debit card",
+  arrival: "Pay on arrival",
+} as const;
+type Method = keyof typeof methods;
 function App() {
+  const [payment, setPayment] = useState<Method>("arrival");
+  const [decline, setDecline] = useState(false);
   const [user, U] = useState<User | null>(
     JSON.parse(sessionStorage.user || "null"),
   );
@@ -258,6 +267,8 @@ function App() {
                         className="primary"
                         onClick={() => {
                           A(t.id);
+                          setPayment("arrival");
+                          setDecline(false);
                           P(d.id);
                           go(user ? "Checkout" : "Sign in");
                         }}
@@ -347,27 +358,95 @@ function App() {
             {count} × {money(tour.price)}{" "}
             <b>Total {money(count * tour.price)}</b>
           </p>
-          <p>Reserve now and pay the operator on arrival. No online payment.</p>
+          <fieldset className="grid gap-2" disabled={busy}>
+            <legend className="mb-3 font-semibold">Payment method</legend>
+            {(Object.keys(methods) as Method[]).map((key) => (
+              <label
+                key={key}
+                className={
+                  "flex items-center gap-3 border rounded-xl p-4 cursor-pointer " +
+                  (payment === key ? "bg-emerald-50 border-emerald-700" : "")
+                }
+              >
+                <input
+                  className="w-4 h-4 accent-emerald-800"
+                  type="radio"
+                  name="method"
+                  checked={payment === key}
+                  onChange={() => {
+                    setPayment(key);
+                    setDecline(false);
+                    M("");
+                  }}
+                />
+                <span className="grow">{methods[key]}</span>
+                {key !== "arrival" && (
+                  <span className="text-xs text-teal-800">Demo</span>
+                )}
+              </label>
+            ))}
+          </fieldset>
+          {payment === "arrival" ? (
+            <p>Pay the operator when you arrive.</p>
+          ) : (
+            <div className="grid gap-2 bg-stone-100 p-4 rounded-xl text-sm">
+              <b>
+                {payment === "upi"
+                  ? "Test UPI • traveller@demo"
+                  : "Test card •••• 4242"}
+              </b>
+              <p>Simulation only. No money will be transferred.</p>
+              <label>
+                Test result
+                <select
+                  disabled={busy}
+                  value={decline ? "no" : "yes"}
+                  onChange={(e) => {
+                    setDecline(e.target.value === "no");
+                    M("");
+                  }}
+                >
+                  <option value="yes">Approved</option>
+                  <option value="no">Declined</option>
+                </select>
+              </label>
+            </div>
+          )}
           <button
             className="primary"
             disabled={busy || !options(chosen).some((d) => d.id === dep)}
             onClick={() =>
               run(async () => {
                 try {
+                  if (payment !== "arrival" && decline)
+                    throw Error(
+                      "Demo payment declined. No seats booked. Choose Approved or another payment method.",
+                    );
                   const b = await api("bookings", "POST", {
+                    payment_method: payment,
+                    expected_rate: tour.price,
                     departure_id: dep,
                     seats: count,
                   });
                   go("Bookings");
                   A(0);
-                  M("Reservation #" + b.id + " confirmed.");
+                  M(
+                    "Reservation #" +
+                      b.id +
+                      " confirmed." +
+                      (payment === "arrival"
+                        ? " Payment due on arrival."
+                        : " Demo payment approved. No money charged."),
+                  );
                 } finally {
                   await refresh();
                 }
               })
             }
           >
-            Confirm reservation
+            {payment === "arrival"
+              ? "Confirm reservation"
+              : "Simulate payment · " + money(count * tour.price)}
           </button>
         </section>
       )}
@@ -386,6 +465,12 @@ function App() {
                 <p>
                   {date(b.starts)} · {b.seats} travellers ·{" "}
                   {money(b.rate * b.seats)}
+                </p>
+                <p className="mt-1 text-sm text-teal-700">
+                  {methods[b.payment_method]}
+                  {b.payment_method !== "arrival"
+                    ? " · Demo only, no charge"
+                    : ""}
                 </p>
               </div>
               <button
